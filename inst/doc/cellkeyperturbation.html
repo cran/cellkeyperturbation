@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Cell Key Perturbation in R</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Cell Key Perturbation in R</h1>
+
+
+
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(cellkeyperturbation)</span></code></pre></div>
+<div id="summary" class="section level2">
+<h2>Summary</h2>
+<p>This method creates a frequency table which has had cell key
+perturbation applied to the counts to protect against disclosure.</p>
+<p>Cell key perturbation adds small amounts of noise to frequency
+tables. Noise is added to change the counts that appear in the frequency
+table by small amounts, for example a 14 is changed to a 15. This noise
+introduces uncertainty in the counts and makes it harder to identify
+individuals, especially when taking the ‘difference’ between two similar
+tables. It protects against the risk of disclosure by differencing since
+it cannot be determined whether a difference between two similar tables
+represents a real person, or is caused by the perturbation.</p>
+<p>Cell Key Perturbation is consistent and repeatable, so the same cells
+are always perturbed in the same way.</p>
+<p>It is expected that users will tabulate 1 to 4 variables for a
+particular geography level - for example, tabulate age by sex at local
+authority level. </p>
+<p>Full details of the methodology and statistical process flow are
+given in the <a href="#methodology">Methodology</a> section.</p>
+<p>Cell Key Perturbation method is available in <a href="https://github.com/ONSdigital/cell-key-perturbation">Python</a>
+and <a href="https://github.com/ONSdigital/cell-key-perturbation-R">R</a>, each
+with integrated BigQuery functionality.</p>
+<div id="bigquery" class="section level3">
+<h3>BigQuery</h3>
+<p>The BigQuery version allows users to perform perturbation without
+reading raw data into local memory. The package creates the frequency
+table and runs perturbation with an SQL query. Then, it converts the
+final perturbed table into a
+<code>pandas.DataFrame</code>/<code>data.table</code> as an output.</p>
+<p>This will allow users to run the method on large datasets without
+breaking the memory limits.</p>
+</div>
+<div id="terminology" class="section level3">
+<h3>Terminology</h3>
+<ul>
+<li><strong><em>Microdata</em></strong> - Data at the level of
+individual respondents</li>
+<li><strong><em>Record key</em></strong> - A random number assigned to
+each record</li>
+<li><strong><em>Cell value</em></strong> - The number of records or
+frequency for a cell</li>
+<li><strong><em>Cell key</em></strong> - The sum of record keys for a
+given cell</li>
+<li><strong><em>pvalue</em></strong> - Perturbation value. The value of
+noise added to cells, e.g. +1, -1</li>
+<li><strong><em>pcv</em></strong> - Perturbation cell value. This is an
+amended cell value needed to merge on the ptable</li>
+<li><strong><em>ptable</em></strong> - Perturbation table. The look-up
+file containing the pvalues, this determines which cells get perturbed
+and by how much.</li>
+</ul>
+</div>
+</div>
+<div id="requirements" class="section level2">
+<h2>Requirements</h2>
+<ul>
+<li>This method requires microdata and a perturbation table (ptable)
+file.</li>
+<li>The microdata and the ptable both need to be supplied as
+<code>pandas.DataFrame</code>/<code>data.table</code> or BigQuery
+tables.</li>
+<li>The microdata must include a record key variable for cell key
+perturbation to be applied, unless <code>ons_id</code> will be used to
+create record key.</li>
+<li>You must use the provided ptable that corresponds to your microdata,
+e.g. <code>ptable_census21</code> for census 2021.</li>
+</ul>
+<div id="microdata-and-record-keys" class="section level3">
+<h3>Microdata and Record Keys</h3>
+<p><strong>Microdata</strong> must be row-level, i.e. one row per
+statistical unit such as person or household. <strong>Microdata</strong>
+must contain one column per variable, which are expected to be
+categorical (they can be numeric but categorical is more suitable for
+frequency tables).</p>
+<p><strong>Record keys</strong> should already be attached to the
+<strong>microdata</strong> as a column of integers in the range 0-255 or
+0-4095, except certain ONS datasets with <code>ons_id</code>. The name
+of the <strong>record key</strong> column could change in different
+<strong>microdata</strong> tables. For example, <strong>record
+key</strong> columns in census data tables are named as
+<code>resident_record_key</code>, <code>household_record_key</code>, or
+<code>family_record_key</code> depending on the table type.</p>
+<p>Certain ONS datasets contain <code>ons_id</code> column and use it as
+the basis for record keys to keep the perturbation consistent. If
+<code>ons_id</code> is available as a column in
+<strong>microdata</strong>, then <strong>record keys</strong> will be
+derived from <code>ons_id</code> by default. (This can be switched off
+by setting <code>use_existing_ons_id = False</code>)</p>
+<p>The range of <strong>record keys</strong> should match the range of
+<strong>cell keys</strong> in the <strong>ptable</strong>. A warning
+message will be generated if those ranges do not match.</p>
+<p>Cell Key Perturbation is consistent and repeatable, so the same cells
+are always perturbed in the same way.</p>
+<p><strong>The record keys need to be unchanged, changing the record
+keys would create inconsistent results and provide much less protection.
+You should use record keys attached to your microdata if provided
+instead of creating new ones to obtain consistent perturbation across
+different runs.</strong></p>
+</div>
+<div id="perturbation-table-p-table" class="section level3">
+<h3>Perturbation Table (P-table)</h3>
+<p>The <strong>perturbation table</strong> contains the parameters which
+determine which cells are perturbed by how much and which are not (most
+cells are perturbed by +0). The <strong>ptable</strong> contains each
+possible combination of <strong>cell key</strong> (<code>ckey</code>)
+and <strong>cell value</strong> (<code>pcv</code>), and the
+<strong>perturbation value</strong> (<code>pvalue</code>) for each
+combination.</p>
+<p>A sample <strong>ptable</strong> that applies the ‘10-5 rule’ is
+provided with the package and works with <strong>record keys</strong> in
+the range 0-255. This <strong>ptable</strong> will remove all cells
+below the threshold of 10, and round all others to the nearest 5. This
+provides more protection and will ensure safe outputs.</p>
+<p>Other <strong>ptables</strong> may be available depending on the
+<strong>microdata</strong> used, for example census 2021 data will
+require the <code>ptable_census21</code> to be used and is based on cell
+keys in the range 0-255.</p>
+<p><strong>You must use the specific ptable provided with the microdata
+you are working with to ensure sufficient and consistent protection,
+e.g. <code>ptable_census21</code> for census 2021.</strong></p>
+</div>
+</div>
+<div id="user-instructions" class="section level1">
+<h1>User Instructions</h1>
+<div id="installing-the-sml-method" class="section level2">
+<h2>Installing the SML method</h2>
+<p>This method requires R version 3.5 or higher and uses the
+<code>data.table</code> package.</p>
+<p>You can install the released version of
+<code>cellkeyperturbation</code> from CRAN:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">&quot;cellkeyperturbation&quot;</span>)</span></code></pre></div>
+<p>In your code you can load the cell key perturbation package
+using:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">library</span>(cellkeyperturbation)</span></code></pre></div>
+</div>
+<div id="using-the-sml-method" class="section level2">
+<h2>Using the SML method</h2>
+<p>You can call the main functions for cell key perturbation with the
+following parameters:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="co"># for data.table</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="fu">create_perturbed_table</span>(data, ptable, geog, tab_vars, record_key, use_existing_ons_id, threshold)</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co"># for BigQuery</span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="fu">create_perturbed_table_bigquery</span>(con, data, ptable, geog, tab_vars, record_key, use_existing_ons_id, threshold)</span></code></pre></div>
+<p>Parameters specific for BigQuery version:</p>
+<ul>
+<li><strong><code>con</code></strong> - (DBIConnection) - An active
+BigQuery connection created with <code>DBI::dbConnect()</code></li>
+<li><strong><code>data</code></strong> - (Microdata) - a
+<code>character</code> for the full name of micro-level
+<code>data</code> in BigQuery in
+“&lt;PROJECT&gt;.&lt;DATASET&gt;.&lt;TABLE&gt;” format.</li>
+<li><strong><code>ptable</code></strong> - (Perturbation table) - a
+<code>character</code> for the full name of <code>ptable</code> in
+BigQuery in “&lt;PROJECT&gt;.&lt;DATASET&gt;.&lt;TABLE&gt;” format.</li>
+</ul>
+<p>Parameters specific for data.table version:</p>
+<ul>
+<li><strong><code>data</code></strong> - (Microdata) - a
+<code>data.table</code> containing the micro-level <code>data</code> to
+be tabulated and perturbed.</li>
+<li><strong><code>ptable</code></strong> - (Perturbation table) - a
+<code>data.table</code> containing the <code>ptable</code> file which
+determines when perturbation is applied.</li>
+</ul>
+<p>Common parameters for both versions:</p>
+<ul>
+<li><strong><code>geog</code></strong> - (Geography) - a character
+vector giving the column name in <code>data</code> that contains the
+desired geography level you wish to tabulate at,
+e.g. <code>c(&quot;Local_Authority&quot;, &quot;Ward&quot;)</code>. This can be the empty
+vector, <code>geog = c()</code>, if no geography level is required.</li>
+<li><strong><code>tab_vars</code></strong> - (Variables to tabulate) - a
+character vector giving the column names in <code>data</code> of the
+variables to be tabulated
+e.g. <code>c(&quot;Age&quot;,&quot;Health&quot;,&quot;Occupation&quot;)</code>. This can also be the
+empty vector, <code>tab_vars = c()</code>. However, at least one of
+<code>tab_vars</code> or <code>geog</code> must be populated. If both
+are left blank an error message will be returned.</li>
+<li><strong><code>record_key</code></strong> - a character containing
+the column name in <code>data</code> giving the record keys required for
+perturbation. If <code>ons_id</code> is available as a column in
+<code>data</code> and <code>use_existing_ons_id = TRUE</code>, set
+<code>record_key = NULL</code>, as record keys will be generated from
+<code>ons_id</code>.</li>
+<li><strong><code>use_existing_ons_id</code></strong> -
+<code>TRUE</code> or <code>FALSE</code>, with a default of
+<code>TRUE</code>. If <code>ons_id</code> is available as a column in
+<code>data</code>, then record keys will be derived from
+<code>ons_id</code> by default.</li>
+<li><strong><code>threshold</code></strong> - the value below which a
+count is suppressed (default 10).</li>
+</ul>
+</div>
+<div id="how-to-use-the-method-in-bigquery" class="section level2">
+<h2>How to Use the Method in BigQuery</h2>
+<ol style="list-style-type: decimal">
+<li>Create a BigQuery connection:</li>
+</ol>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="co"># Import libraries</span></span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">library</span>(DBI)</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="fu">library</span>(bigrquery)</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="co"># Assign the project_id</span></span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>project_id <span class="ot">&lt;-</span> <span class="fu">system</span>(<span class="st">&quot;gcloud config get project&quot;</span>, <span class="at">intern =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co"># Create the connection using DBI</span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>con <span class="ot">&lt;-</span> DBI<span class="sc">::</span><span class="fu">dbConnect</span>(</span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>  bigrquery<span class="sc">::</span><span class="fu">bigquery</span>(),</span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a>  <span class="at">project =</span> project_id,</span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a>  <span class="at">bigint =</span> <span class="st">&quot;integer64&quot;</span></span>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>)</span></code></pre></div>
+<ol start="2" style="list-style-type: decimal">
+<li>Import <code>cellkeyperturbation</code> package and call the main
+function with parameters:</li>
+</ol>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">library</span>(cellkeyperturbation)</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>perturbed_table <span class="ot">&lt;-</span> <span class="fu">create_perturbed_table_bigquery</span>(</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>  <span class="at">con        =</span> con,</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>  <span class="at">data       =</span> <span class="st">&quot;&lt;PROJECT&gt;.&lt;DATASET&gt;.&lt;microdata&gt;&quot;</span>,</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>  <span class="at">ptable     =</span> <span class="st">&quot;&lt;PROJECT&gt;.&lt;DATASET&gt;.&lt;ptable&gt;&quot;</span>,</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>  <span class="at">geog       =</span> <span class="fu">c</span>(<span class="st">&quot;Region&quot;</span>),</span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>  <span class="at">tab_vars   =</span> <span class="fu">c</span>(<span class="st">&quot;AgeGroup&quot;</span>, <span class="st">&quot;HealthStatus&quot;</span>, <span class="st">&quot;Occupation&quot;</span>),</span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>  <span class="at">record_key =</span> <span class="st">&quot;Record_Key&quot;</span>,</span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a>  <span class="at">threshold  =</span> <span class="dv">10</span></span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a>)</span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a></span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a><span class="co"># or</span></span>
+<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a>perturbed_table <span class="ot">&lt;-</span> <span class="fu">create_perturbed_table_bigquery</span>(</span>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a>  <span class="at">con        =</span> con,</span>
+<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a>  <span class="at">data       =</span> <span class="st">&quot;&lt;PROJECT&gt;.&lt;DATASET&gt;.&lt;microdata&gt;&quot;</span>,</span>
+<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a>  <span class="at">ptable     =</span> <span class="st">&quot;&lt;PROJECT&gt;.&lt;DATASET&gt;.&lt;ptable&gt;&quot;</span>,</span>
+<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a>  <span class="at">geog       =</span> <span class="fu">c</span>(<span class="st">&quot;Region&quot;</span>),</span>
+<span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a>  <span class="at">tab_vars   =</span> <span class="fu">c</span>(<span class="st">&quot;AgeGroup&quot;</span>, <span class="st">&quot;HealthStatus&quot;</span>, <span class="st">&quot;Occupation&quot;</span>),</span>
+<span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a>  <span class="at">record_key =</span> <span class="cn">NULL</span>,</span>
+<span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a>  <span class="at">use_existing_ons_id =</span> True</span>
+<span id="cb6-22"><a href="#cb6-22" tabindex="-1"></a>  <span class="at">threshold  =</span> <span class="dv">10</span></span>
+<span id="cb6-23"><a href="#cb6-23" tabindex="-1"></a>)</span></code></pre></div>
+<ol start="3" style="list-style-type: decimal">
+<li>The returned <code>perturbed_table</code> is a
+<code>data.table</code>. You need to drop disclosive columns before
+exporting the output from the secure data environment. Please refer to
+the <a href="#interpreting-the-output">Interpreting the Output</a> and
+<a href="#saving-the-output">Saving the Output</a> sections below for
+more details.</li>
+</ol>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>perturbed_table[, <span class="fu">c</span>(<span class="st">&quot;pre_sdc_count&quot;</span>, <span class="st">&quot;ckey&quot;</span>, <span class="st">&quot;pcv&quot;</span>, <span class="st">&quot;pvalue&quot;</span>) <span class="sc">:=</span> <span class="cn">NULL</span>]</span></code></pre></div>
+</div>
+<div id="worked-example-with-synthetic-data-data.table" class="section level2">
+<h2>Worked Example with Synthetic Data (<code>data.table</code>)</h2>
+<p>This is an example showing how to create a perturbed table from
+synthetic test data provided in the package (<code>micro</code> and
+<code>ptable_10_5</code>). You can access and view these data tables
+after loading the package.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">library</span>(cellkeyperturbation)</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="fu">View</span>(micro)</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="fu">View</span>(ptable_10_5)</span></code></pre></div>
+<p>You can also generate different sample data or generate random record
+keys for testing purposes for your own test data with the following
+code:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>data <span class="ot">=</span> <span class="fu">generate_test_data</span>(<span class="at">size =</span> <span class="dv">1000</span>, <span class="at">rkey_range =</span> <span class="dv">255</span>, <span class="at">seed =</span> <span class="dv">123</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>ptable <span class="ot">=</span> <span class="fu">generate_ptable_10_5_rule</span>(<span class="at">ckey_range =</span> <span class="dv">255</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="fu">library</span>(data.table)</span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">fread</span>(<span class="st">&quot;input_microdata.csv&quot;</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>data <span class="ot">=</span> <span class="fu">generate_random_rkey</span>(data, <span class="at">rkey_range =</span> <span class="dv">255</span>, <span class="at">seed =</span> <span class="dv">123</span>)</span></code></pre></div>
+<ul>
+<li><strong><code>micro</code></strong>: A sample
+<code>data.table</code> containing randomly generated microdata and
+record keys.</li>
+</ul>
+<p>Example rows of a microdata table are shown below:</p>
+<table>
+<thead>
+<tr class="header">
+<th align="left">record_key</th>
+<th align="left">var1</th>
+<th align="left">var5</th>
+<th align="left">var8</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">84</td>
+<td align="left">2</td>
+<td align="left">9</td>
+<td align="left">D</td>
+</tr>
+<tr class="even">
+<td align="left">108</td>
+<td align="left">1</td>
+<td align="left">9</td>
+<td align="left">C</td>
+</tr>
+<tr class="odd">
+<td align="left">212</td>
+<td align="left">1</td>
+<td align="left">1</td>
+<td align="left">D</td>
+</tr>
+<tr class="even">
+<td align="left">212</td>
+<td align="left">2</td>
+<td align="left">2</td>
+<td align="left">A</td>
+</tr>
+<tr class="odd">
+<td align="left">86</td>
+<td align="left">2</td>
+<td align="left">4</td>
+<td align="left">A</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong><code>ptable_10_5</code></strong>: A sample perturbation
+table (<code>data.table</code>) that defines the cell key perturbation
+rules. This specific table applies the ’10 to 5 rule’, which means a
+suppression threshold of <em>10</em> and rounding to the nearest
+<em>5</em>. In other words, this ptable will remove all cells under
+<em>10</em>, and round all others to the nearest <em>5</em>.</li>
+</ul>
+<p>Example rows of a ptable are shown below:</p>
+<table>
+<thead>
+<tr class="header">
+<th align="left">pcv</th>
+<th align="left">ckey</th>
+<th align="left">pvalue</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">1</td>
+<td align="left">0</td>
+<td align="left">-1</td>
+</tr>
+<tr class="even">
+<td align="left">1</td>
+<td align="left">1</td>
+<td align="left">-1</td>
+</tr>
+<tr class="odd">
+<td align="left">1</td>
+<td align="left">2</td>
+<td align="left">-1</td>
+</tr>
+<tr class="even">
+<td align="left">…</td>
+<td align="left">…</td>
+<td align="left">…</td>
+</tr>
+<tr class="odd">
+<td align="left">750</td>
+<td align="left">255</td>
+<td align="left">0</td>
+</tr>
+</tbody>
+</table>
+<p>Use the following code to generate the perturbed table using the
+sample microdata and perturbation table provided:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>perturbed_table <span class="ot">&lt;-</span> <span class="fu">create_perturbed_table</span>(</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>  <span class="at">data       =</span> micro,</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>  <span class="at">ptable     =</span> ptable_10_5,</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>  <span class="at">geog       =</span> <span class="fu">c</span>(<span class="st">&quot;var1&quot;</span>),</span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>  <span class="at">tab_vars   =</span> <span class="fu">c</span>(<span class="st">&quot;var5&quot;</span>,<span class="st">&quot;var8&quot;</span>),</span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>  <span class="at">record_key =</span> <span class="st">&quot;record_key&quot;</span>,</span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>  <span class="at">threshold  =</span> <span class="dv">10</span></span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>)</span></code></pre></div>
+</div>
+<div id="interpreting-the-output" class="section level2">
+<h2>Interpreting the Output</h2>
+<p>The output from the code is a <code>data.table</code> containing a
+frequency table with the counts having been affected by perturbation, as
+specified in the ptable.</p>
+<p>For most ptables, the most obvious effect will be that all counts
+lower than the threshold of 10 will have been removed. Suppressing
+counts below the threshold is a condition that need to be met when
+exporting data from IDS (Integrated Data Service) and many other secure
+environments such as SRS (Secure Research Service).</p>
+<p>The perturbation code will treat categories for missing data in the
+same way as it treats other categories. If you would like to exclude
+missing data from your outputs, you will need to remove the missing data
+categories either before or after applying the perturbation.</p>
+<p>The table will be in the following format:</p>
+<table style="width:100%;">
+<colgroup>
+<col width="10%" />
+<col width="12%" />
+<col width="12%" />
+<col width="12%" />
+<col width="12%" />
+<col width="12%" />
+<col width="12%" />
+<col width="12%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">var1</th>
+<th align="left">var5</th>
+<th align="left">var8</th>
+<th align="left">pre_sdc_count</th>
+<th align="left">ckey</th>
+<th align="left">pcv</th>
+<th align="left">pvalue</th>
+<th align="left">count</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">1</td>
+<td align="left">1</td>
+<td align="left">A</td>
+<td align="left">10</td>
+<td align="left">173</td>
+<td align="left">10</td>
+<td align="left">0</td>
+<td align="left">10</td>
+</tr>
+<tr class="even">
+<td align="left">1</td>
+<td align="left">1</td>
+<td align="left">B</td>
+<td align="left">10</td>
+<td align="left">88</td>
+<td align="left">10</td>
+<td align="left">0</td>
+<td align="left">10</td>
+</tr>
+<tr class="odd">
+<td align="left">1</td>
+<td align="left">1</td>
+<td align="left">C</td>
+<td align="left">7</td>
+<td align="left">180</td>
+<td align="left">7</td>
+<td align="left">-7</td>
+<td align="left">nan</td>
+</tr>
+<tr class="even">
+<td align="left">1</td>
+<td align="left">1</td>
+<td align="left">D</td>
+<td align="left">14</td>
+<td align="left">66</td>
+<td align="left">14</td>
+<td align="left">1</td>
+<td align="left">15</td>
+</tr>
+<tr class="odd">
+<td align="left">1</td>
+<td align="left">2</td>
+<td align="left">A</td>
+<td align="left">11</td>
+<td align="left">190</td>
+<td align="left">11</td>
+<td align="left">-1</td>
+<td align="left">10</td>
+</tr>
+<tr class="even">
+<td align="left">…</td>
+<td align="left">…</td>
+<td align="left">…</td>
+<td align="left">…</td>
+<td align="left">…</td>
+<td align="left">…</td>
+<td align="left">…</td>
+<td align="left">…</td>
+</tr>
+</tbody>
+</table>
+<p>The table contains the variables used to summarise the data (in this
+example <code>var1</code>, <code>var5</code> &amp; <code>var8</code>),
+and five other columns:</p>
+<ul>
+<li><code>ckey</code> is the sum of record keys for each combination of
+variables.</li>
+<li><code>pcv</code> is the perturbation cell value, the
+pre-perturbation count modulo 750.</li>
+<li><code>pre_sdc_count</code> is the pre-perturbation count.</li>
+<li><code>pvalue</code> is the perturbation applied to the original
+count, most commonly it will be 0. This is obtained from the ptable
+using a join on <code>ckey</code> and <code>pcv</code>.</li>
+<li><code>count</code> is the post-perturbation count, the values to be
+output. It will be set to <code>NA</code> if the value is suppressed for
+being below the threshold.</li>
+</ul>
+<p>The columns you are most likely interested in are the variables,
+which are the categories you’ve summarised by, plus the
+<code>count</code> column.</p>
+<p><strong>WARNING! - The <code>ckey</code>, <code>pcv</code>,
+<code>pre_sdc_count</code> and <code>pvalue</code> columns should be
+dropped before the contingency table is published. Otherwise, the
+perturbation can be unpicked and the output will be
+disclosive.</strong></p>
+</div>
+<div id="saving-the-output" class="section level2">
+<h2>Saving the Output</h2>
+<p>Before the table is ready to be published the disclosive columns must
+be dropped. These cannot be output as they would allow for the
+perturbation to be unpicked. This code assumes that you have not changed
+the default column names; please update it if you have.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>perturbed_table[, <span class="fu">c</span>(<span class="st">&quot;pre_sdc_count&quot;</span>, <span class="st">&quot;ckey&quot;</span>, <span class="st">&quot;pcv&quot;</span>, <span class="st">&quot;pvalue&quot;</span>) <span class="sc">:=</span> <span class="cn">NULL</span>]</span></code></pre></div>
+<p>To save this dataframe as a csv file, you can use
+<code>data.table</code> fast write function:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="fu">fwrite</span>(perturbed_table, <span class="st">&quot;perturbed_table.csv&quot;</span>)</span></code></pre></div>
+</div>
+<div id="appendix---help-pages" class="section level2">
+<h2>Appendix - Help Pages</h2>
+<p>The package includes further help pages like Introduction to Cell Key
+Perturbation vignette and documentation for each function. You can
+access these pages by selecting the <code>cellkeyperturbation</code>
+package name in the packages tab of RStudio or using:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">help</span>(<span class="at">package=</span>cellkeyperturbation)</span></code></pre></div>
+</div>
+</div>
+<div id="methodology" class="section level1">
+<h1>Methodology</h1>
+<p>The user is required to supply <strong>microdata</strong> and to
+specify which columns in the data they want to tabulate by. They must
+also supply a <strong>ptable</strong> which will determine which cells
+get perturbed and by how much.</p>
+<p>The <strong>microdata</strong> needs to contain a column for
+<strong>record key</strong>. <strong>Record keys</strong> are random,
+uniformly distributed integers within the chosen range. Previously,
+<strong>record keys</strong> between 0-255 have been used (as for
+census-2021). The method has been extended to also handle <strong>record
+keys</strong> in the range 0-4095 for the purpose of processing
+administrative data.</p>
+<p>It is expected that users will tabulate 1-4 variables for a
+particular geography level e.g. tabulate age by sex at local authority
+level.</p>
+<p>The <code>create_perturbed_table()</code> function counts how many
+rows in the data contain each combination of categories e.g. how many
+respondents are of each age category in each local authority area. The
+sum of the <strong>record keys</strong> for each record in each cell is
+also calculated. Modulo 256 or 4096 of the sum is taken so this
+<strong>cell key</strong> is within range. The table now has
+<strong>perturbation cell values</strong> (<code>pcv</code>) and
+<strong>cell keys</strong> (<code>ckey</code>).</p>
+<p>The <strong>ptable</strong> is merged with the data, matching on
+<code>pcv</code> and <code>ckey</code>. The merge provides a
+<code>pvalue</code> for each cell. The <strong>post perturbation
+count</strong> (<code>count</code>) is the <strong>pre-perturbation
+count</strong> (<code>pre_sdc_count</code>), plus the
+<strong>perturbation value</strong> (<code>pvalue</code>). After this
+step, the counts have had the required perturbation applied. The output
+is the frequency table with the <strong>post-perturbation count</strong>
+(<code>count</code>) column. The result is that counts have been
+deliberately changed based on the <strong>ptable</strong>, for the
+purpose of disclosure protection.</p>
+<p>To limit the size of the <strong>ptable</strong>, only 750 rows are
+used, and rows 501-750 are used repeatedly for larger cell values. E.g.
+instead of containing 100,001 rows, when the cell value is 100,001 the
+501st row is used. Rows 501-750 will be used for cell values of 501-750,
+as well as 751-1000, 1001-1250, 1251-1500 and so on. To achieve this
+effect an alternative cell value column (<code>pcv</code>) is calculated
+which will be between 0-750. For cell values 0-750 the <code>pcv</code>
+will be the same as the cell value. For cell values above 750, the
+values are transformed by -1, modulo 250, +501. This achieves the
+looping effect so that cell values 751, 1001, 1251 and so on will have a
+<code>pcv</code> of 501.</p>
+<p>After cell key perturbation is applied, a <strong>threshold</strong>
+is applied so that any counts below the <strong>threshold</strong> will
+be suppressed (set to missing). The user can specify the value for the
+<strong>threshold</strong>, but if they do not, the default value of 10
+will be applied. Setting the <strong>threshold</strong> to zero would
+mean no suppression is applied.</p>
+<p>As well as specifying the level of perturbation, the
+<strong>ptable</strong> can also be used to apply rounding, and a
+<strong>threshold</strong> for small counts. The example
+<strong>ptable</strong> supplied with this method,
+<code>ptable_10_5</code>, applies the 10_5 rule (supressing values less
+than 10 and rounding others to the nearest 5) for <strong>record
+keys</strong> in the range 0-255.</p>
+</div>
+<div id="additional-information" class="section level1">
+<h1>Additional Information</h1>
+<p>The ONS Statistical Methods Library
+(statisticalmethodslibrary.ons.gov.uk) contains:</p>
+<ul>
+<li>Further information about the methods including a link to the GitHub
+repository which contains detailed API information as part of the method
+code.</li>
+<li>Information about other methods available through the library.</li>
+</ul>
+<div id="license" class="section level2">
+<h2>License</h2>
+<p>Unless stated otherwise, the SML codebase is released under the MIT
+License. This covers both the codebase and any sample code in the
+documentation. The documentation is available under the terms of the
+Open Government 3.0 license.</p>
+</div>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
